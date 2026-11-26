@@ -1,0 +1,4 @@
+# keep the case PDFs and page images byte for byte
+*.pdf binary
+*.jpg binary
+*.png binary

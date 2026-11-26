@@ -1,0 +1,9 @@
+# secrets and local run output stay on this PC
+.env
+bridge/.env
+bridge/results/
+bridge/notifications.jsonl
+__pycache__/
+.hallmark/
+Thumbs.db
+desktop.ini
