@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ko" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="bridge" content="">
-<meta name="description" content="메탄 경보 메일을 현장 증빙과 대조해 Upstage Studio 워크플로우로 1차 분류하고, 판정과 조치를 현장 관리자에게 전달하는 데모">
-<title>Solar Bear 메탄 경보</title>
+<meta name="description" content="Methane alert triage demo: HQ routes each alert to the plant, an Upstage Studio workflow checks it against the plant documents, and a plant engineer approves the verdict before any field action">
+<title>Solar Bear methane alerts</title>
 <link rel="icon" href="favicon.svg">
 <style>
 /* Hallmark v2.0.0 floor | scope: app screen (white 3D digital twin of the plant (x-ray isolation, layers, view presets, equipment properties, alert timeline replay) with a docked alert inbox and a detail sheet), custom direction, no theme dealt | look: Carbon Mapper reference (off-white, ink, square hairlines, tight grotesk heads, heavy figures) + Gmail inbox rows + MARS-style ripple marks on the site | signature: the field brief, CLASS set huge with the source page one click away | material: real = 24 synthetic cases and their Studio #9 outputs, pictures = rendered pages of the case PDFs, absent = logos, quotes, metrics
@@ -75,6 +75,17 @@ input{font:inherit;color:inherit}
 /* header floats over the plant */
 header{position:fixed;z-index:5;left:0;right:0;top:0;height:64px;display:flex;align-items:center;gap:20px;padding:0 20px;pointer-events:none}
 header>*{pointer-events:auto}
+.scope{display:flex;flex-wrap:wrap;gap:8px}
+.scope label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-3)}
+.scope select{height:36px;padding:0 8px;font:inherit;font-size:13px;color:var(--ink);background:var(--s1);border:1px solid var(--line-2);border-radius:0;cursor:pointer}
+.scope select:hover{background:var(--chip)}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:24px 0 0;padding:0;list-style:none}
+.flow li{padding:12px 0 0;border-top:2px solid var(--line-2);font-size:13px;line-height:1.5;color:var(--ink-3)}
+.flow li b{display:block;margin-bottom:4px;font-weight:600;color:var(--ink-2)}
+.flow li.done,.flow li.now{border-top-color:var(--ink)}
+.flow li.done b,.flow li.now b{color:var(--ink)}
+.flow li.now{color:var(--ink-2)}
+.signnote{margin:8px 0 0;font-size:13px;color:var(--ink-3)}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
 .brand img{width:36px;height:36px}
 .brand h1{margin:0;font-size:18px;font-weight:600;line-height:1}
@@ -234,7 +245,7 @@ body.reading .twfoot{display:none}
 .doc .sheet .stack{position:absolute;inset:0;pointer-events:none;box-shadow:6px 6px 0 -1px var(--paper-2),6px 6px 0 0 var(--line-2)}
 .doc .lab{margin-top:8px;font-size:14px;color:var(--ink)}
 .doc .sub{font-size:12px;color:var(--ink-3)}
-.doc.flag .lab::after{content:" (문제 있음)";color:var(--bad);font-size:12px}
+.doc.flag .lab::after{content:" (issue found)";color:var(--bad);font-size:12px}
 .doc.other{filter:saturate(.3) brightness(.75)}
 .loadline{height:1px;background:var(--line);position:relative;overflow:hidden;margin:4px 0 16px}
 .loadline::after{content:"";position:absolute;inset:0;width:30%;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:scan 1.1s linear infinite}
@@ -355,7 +366,9 @@ body.reading .twfoot{display:none}
 @media (max-width:1180px){ .dock{width:340px} .twin,.twfoot{left:372px} .sheet{left:max(372px,calc(100% - 516px))} .brand p{display:none} .rwrap{padding:16px 24px 80px} .bmeta{grid-template-columns:1fr 1fr} }
 @media (max-width:900px){
   body{overflow-y:auto;display:flex;flex-direction:column}
-  header{position:static;order:-1;height:auto;padding:12px 16px}
+  header{position:static;order:-1;height:auto;padding:12px 16px;flex-wrap:wrap}
+  .scope{order:3;width:100%}
+  .flow{grid-template-columns:1fr 1fr}
   #plant{position:relative;height:52vh;inset:auto;flex:none}
   #tags{position:absolute;inset:auto;left:0;right:0;top:0;height:52vh}
   .twin,.twfoot,#eqcard{display:none}
@@ -443,38 +456,42 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role="button"]:focus-v
 </style>
 </head>
 <body>
-<noscript><p class="noscript">이 화면은 JavaScript로 경보 목록과 판정 결과를 그립니다. 브라우저에서 스크립트를 켜 주세요.</p></noscript>
-<canvas id="plant" role="img" aria-label="가스 처리 설비의 디지털 트윈 3D 모형. 경보가 난 유닛과 장비 위치를 보여 줍니다. 드래그로 회전, 오른쪽 드래그로 이동, 휠로 확대합니다"></canvas>
+<noscript><p class="noscript">This page draws the alert list and verdicts with JavaScript. Turn scripts on in your browser.</p></noscript>
+<canvas id="plant" role="img" aria-label="3D digital twin of the gas processing plant, showing the alerting unit and equipment. Drag to rotate, right-drag to pan, wheel to zoom"></canvas>
 <div id="tags" aria-hidden="true"></div>
 <header>
-  <div class="brand"><img src="symbol.svg" alt=""><div><h1>Solar Bear</h1><p>메탄 경보 1차 분류</p></div></div>
-  <div class="hright"><span class="live" id="live">연결 확인 중</span><button class="pill" id="theme" title="밝게 / 어둡게" aria-label="테마 바꾸기">◐</button></div>
+  <div class="brand"><img src="symbol.svg" alt=""><div><h1>Solar Bear</h1><p>Methane alert triage</p></div></div>
+  <div class="scope">
+    <label>Role <select id="role"><option value="plant">Plant engineer, SYN-GPA</option><option value="hq">HQ methane desk</option></select></label>
+    <label>Scope <select id="scope"><option value="all">All plants (HQ)</option><option value="SYN-GPA">SYN-GPA gas plant</option></select></label>
+  </div>
+  <div class="hright"><span class="live" id="live">Checking connection</span><button class="pill" id="theme" title="Light / dark" aria-label="Switch theme">◐</button></div>
 </header>
-<aside class="dock" id="dock" aria-label="경보 수신함">
-  <div class="dtabs"><button class="dtab on" data-d="list">수신함 <span class="n" id="nUn"></span></button><button class="dtab" data-d="board">판정 보드</button></div>
-  <label class="search"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="CASE 번호, 카메라, 구역, 허가서" autocomplete="off" aria-label="경보 검색"></label>
+<aside class="dock" id="dock" aria-label="Alert inbox">
+  <div class="dtabs"><button class="dtab on" data-d="list">Inbox <span class="n" id="nUn"></span></button><button class="dtab" data-d="board">Verdict board</button></div>
+  <label class="search"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="CASE number, camera, zone, permit" autocomplete="off" aria-label="Search alerts"></label>
   <div class="chips" id="chips"></div>
   <div class="mails" id="mails"></div>
   <div id="board" hidden></div>
-  <div class="dfoot"><span id="range"></span><button id="reset" title="이 브라우저의 검토 기록을 지웁니다">데모 처음부터</button></div>
+  <div class="dfoot"><span id="range"></span><button id="reset" title="Clears the review history in this browser">Restart demo</button></div>
 </aside>
-<section class="sheet" id="sheet" hidden aria-label="경보 상세">
+<section class="sheet" id="sheet" hidden aria-label="Alert detail">
   <div class="tbar" id="rbar"></div>
   <div class="reader" id="reader"></div>
 </section>
 <div class="twin" id="twin">
-  <div class="seg" role="group" aria-label="시점"><button data-view="iso" aria-pressed="true">조감</button><button data-view="top" aria-pressed="false">평면</button><button data-view="front" aria-pressed="false">정면</button></div>
-  <div class="seg" role="group" aria-label="레이어"><button data-layer="pipe" aria-pressed="true">배관</button><button data-layer="fov" aria-pressed="false">카메라 시야</button><button data-layer="eqp" aria-pressed="false">장비 태그</button><button data-layer="trees" aria-pressed="true">수목</button></div>
+  <div class="seg" role="group" aria-label="View"><button data-view="iso" aria-pressed="true">Aerial</button><button data-view="top" aria-pressed="false">Plan</button><button data-view="front" aria-pressed="false">Front</button></div>
+  <div class="seg" role="group" aria-label="Layers"><button data-layer="pipe" aria-pressed="true">Piping</button><button data-layer="fov" aria-pressed="false">Camera view</button><button data-layer="eqp" aria-pressed="false">Equipment tags</button><button data-layer="trees" aria-pressed="true">Trees</button></div>
 </div>
 <div class="twfoot" id="twfoot">
-  <button class="twplay" id="twplay" aria-pressed="false">재생</button>
+  <button class="twplay" id="twplay" aria-pressed="false">Play</button>
   <div class="twtime"><div class="twline" id="twline"></div><div class="twax"><span id="twa"></span><span id="twnow"></span><span id="twb"></span></div></div>
   <svg id="twnorth" aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-opacity=".3"/><path d="M16 6 L20 18 L16 16 L12 18 Z" fill="currentColor"/><path d="M16 26 L19 18 L16 19.5 L13 18 Z" fill="none" stroke="currentColor" stroke-opacity=".5"/></svg>
-  <p id="twcoord">드래그로 회전, 오른쪽 드래그로 이동, 휠로 확대합니다. 장비에 포인터를 올리면 속성이 보입니다.</p>
+  <p id="twcoord">Drag to rotate, right-drag to pan, wheel to zoom. Point at equipment to see its properties.</p>
 </div>
 <div id="eqcard" hidden></div>
 <div id="viewer" aria-hidden="true">
-  <button class="x" data-vx aria-label="닫기">닫기</button><button class="nav prev" data-vs="-1">이전</button><button class="nav next" data-vs="1">다음</button>
+  <button class="x" data-vx aria-label="Close">Close</button><button class="nav prev" data-vs="-1">Previous</button><button class="nav next" data-vs="1">Next</button>
   <div class="stage"><div class="vh" id="vh"></div><div id="vbox"></div></div>
 </div>
 
@@ -486,27 +503,32 @@ const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const CHECKS = [
-  ["C1", "time_check", "trace_time", "허가와 감압 기록 시간"], ["C2", "status_check", "trace_status", "작업지시 상태"],
-  ["C3", "scope_check", "trace_scope", "설비 범위와 표기"], ["C4", "rate_check", "trace_rate", "배출률 ≤ 기록 추정 × 3"],
-  ["C5", "doc_quality_check", "trace_docs", "서명과 판독"], ["C6", "log_check", "trace_log", "교대 일지 기록"],
-  ["C7", "meter_check", "trace_meter", "계량기 교정"], ["C8", "duplicate_check", "trace_duplicate", "기존 사건과 중복"],
+  ["C1", "time_check", "trace_time", "Permit and blowdown timing"], ["C2", "status_check", "trace_status", "Work order status"],
+  ["C3", "scope_check", "trace_scope", "Equipment scope and tags"], ["C4", "rate_check", "trace_rate", "Rate ≤ 3 × record estimate"],
+  ["C5", "doc_quality_check", "trace_docs", "Signatures and legibility"], ["C6", "log_check", "trace_log", "Shift log entry"],
+  ["C7", "meter_check", "trace_meter", "Meter calibration"], ["C8", "duplicate_check", "trace_duplicate", "Duplicate of an open case"],
 ];
 const CHECK_BY_KEY = Object.fromEntries(CHECKS.map(c => [c[1], c]));
 const CLS = {
-  "CLASS 3": {t: "계획 배출로 설명되지 않습니다", s: "누출 점검 우선", col: "출동"},
-  "CLASS 4": {t: "이미 열린 사건과 같은 건입니다", s: "기존 사건에 병합", col: "병합"},
-  "CLASS 2": {t: "계획 배출로 보이나 서류 보완이 필요합니다", s: "증빙 보완 후 재검토", col: "보완"},
-  "CLASS 1": {t: "계획된 작업으로 설명되는 배출입니다", s: "엔지니어 확인 후 종결", col: "종결"},
+  "CLASS 3": {t: "Not explained by planned venting", s: "Leak inspection first", col: "Dispatch"},
+  "CLASS 4": {t: "Same event as an open case", s: "Merge into the open case", col: "Merge"},
+  "CLASS 2": {t: "Looks planned, but the documents are incomplete", s: "Supplement evidence, then re-review", col: "Supplement"},
+  "CLASS 1": {t: "Explained by planned work", s: "Close after engineer check", col: "Close"},
 };
 const ORDER = {"CLASS 3": 0, "CLASS 4": 1, "CLASS 2": 2, "CLASS 1": 3};
-const DOC = {alert_card: "경보 카드", permit_to_work: "작업허가서", work_order: "작업지시서", blowdown_record: "감압 배기 기록",
-  shift_log: "교대 일지", equipment_register: "설비 대장", open_case_list: "열린 사건 목록", others: "무관 문서"};
-const OWNER = {"Area supervisor": "구역 감독자", "LDAR team": "LDAR 누출점검팀", "Facility engineer": "설비 엔지니어", "Methane desk": "메탄 관리 데스크"};
-const STAGES = [["parse", "문서 읽기"], ["classify", "문서 분류"], ["extract", "값 추출 ×7"], ["merge", "경보 단위 병합"],
-  ["evidence", "증빙 대조"], ["final", "계산과 최종 판정"], ["card", "액션 카드"], ["validate", "형식 검증"]];
+const DOC = {alert_card: "Alert card", permit_to_work: "Permit to work", work_order: "Work order", blowdown_record: "Blowdown record",
+  shift_log: "Shift log", equipment_register: "Equipment register", open_case_list: "Open case list", others: "Unrelated document"};
+const OWNER = {"Area supervisor": "Area supervisor", "LDAR team": "LDAR team", "Facility engineer": "Facility engineer", "Methane desk": "Methane desk"};
+const STAGES = [["parse", "Parse"], ["classify", "Classify"], ["extract", "Extract ×7"], ["merge", "Merge per alert"],
+  ["evidence", "Evidence check"], ["final", "Calculate and decide"], ["card", "Action card"], ["validate", "Validate"]];
+// every synthetic case comes from one plant; HQ sees all plants, a plant sees its own
+const PLANTS = {"SYN-GPA": "SYN-GPA gas plant"};
+const plantOf = c => "SYN-GPA";
+const inScope = id => S.scope === "all" || plantOf(S.lib[id]) === S.scope;
+const isPlant = () => S.role === "plant";
 const STUDIO = "https://studio.upstage.ai/agents/agt_CkeNnme9PUwFCpXJTWxqgK";
 
-const S = {api: null, mode: "static", health: null, lib: {}, pages: {}, saved: {}, reviewed: {}, loaded: {}, sel: null, dock: "list", folder: "inbox", unit: null, q: "", star: {}, running: new Set(), sent: {}};
+const S = {api: null, mode: "static", health: null, lib: {}, pages: {}, saved: {}, reviewed: {}, loaded: {}, sel: null, role: "plant", scope: "SYN-GPA", dock: "list", folder: "inbox", unit: null, q: "", star: {}, running: new Set(), sent: {}};
 
 // ---------- small helpers ----------
 const store = {get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
@@ -548,9 +570,12 @@ async function boot() {
   S.sent = store.get("sb_sent", {});
   S.star = store.get("sb_star", {});
   S.loaded = store.get("sb_loaded", {});
+  S.role = store.get("sb_role", "plant") === "hq" ? "hq" : "plant";
+  S.scope = isPlant() ? "SYN-GPA" : "all";
+  applyRole();
   const live = $("#live");
   live.className = "live " + (S.mode === "live" ? "" : S.mode);
-  live.textContent = {live: "Studio #9에 연결됨", mock: "Mock 모드, 저장된 #9 결과", static: "데모 모드, 저장된 #9 결과"}[S.mode];
+  live.textContent = {live: "Connected to Studio #9", mock: "Mock mode, stored #9 results", static: "Demo mode, stored #9 results"}[S.mode];
   render();
   const want = decodeURIComponent(location.hash.slice(1));
   if (S.lib[want]) open(want);
@@ -566,53 +591,54 @@ function caseOf(id) { const c = S.lib[id]; return c ? {...c, id, ...(S.saved[id]
 const SVG = (d, w = 20) => `<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">${d}</svg>`;
 const STAR = '<path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z"/>';
 const IC = {close: SVG('<path d="M6 6l12 12M18 6 6 18"/>'), prev: SVG('<path d="m15 6-6 6 6 6"/>'), next: SVG('<path d="m9 6 6 6-6 6"/>')};
-const FOLDERS = [["inbox", "전체"], ["unread", "미검토"], ["k3", "CLASS 3 출동"], ["k4", "CLASS 4 병합"], ["k2", "CLASS 2 보완"], ["k1", "CLASS 1 종결"], ["star", "별표"], ["sent", "전달함"]];
-const UNIT_NAME = {"210": "입구 분리", "230": "탈수", "250": "압축", "290": "방출과 벤트"};
+const FOLDERS = [["inbox", "All"], ["unread", "Unreviewed"], ["k3", "CLASS 3 dispatch"], ["k4", "CLASS 4 merge"], ["k2", "CLASS 2 supplement"], ["k1", "CLASS 1 close"], ["star", "Starred"], ["sent", "Sent"]];
+const UNIT_NAME = {"210": "Inlet separation", "230": "Dehydration", "250": "Compression", "290": "Relief and vent"};
 const ZONE_UNIT = {Z3: "210", Z1: "230", Z2: "250"};
 const isUnread = id => !S.loaded[id] && !done(id);
 const clsOf = id => done(id) && (S.lib[id].final || {}).final_class;
 const inFolder = (id, f) => ({inbox: true, unread: isUnread(id), star: !!S.star[id], sent: !!S.sent[id], done: !!done(id)})[f] ?? (clsOf(id) === "CLASS " + f.slice(1));
 const unitOf = c => { const a = alertOf(c); return a.alert_source === "SATELLITE" ? String(a.unit_attribution || "") : ZONE_UNIT[a.camera_zone] || ""; };
-function mailFrom(a) { return a.alert_source === "SATELLITE" ? "위성 탐지 통보" : "OGI 연속감시 " + (a.camera_id || ""); }
+function mailFrom(a) { return a.alert_source === "SATELLITE" ? "Satellite detection notice" : "OGI continuous monitoring " + (a.camera_id || ""); }
 function mailSubj(a) {
-  const where = a.alert_source === "SATELLITE" ? "유닛 " + (a.unit_attribution || "?") : (a.camera_zone || "") + " 구역";
-  return `[메탄 경보] ${where}에서 ${a.rate_kgh ?? "?"} kg/h 감지`;
+  const where = a.alert_source === "SATELLITE" ? "unit " + (a.unit_attribution || "?") : "zone " + (a.camera_zone || "");
+  return `[Methane alert] ${a.rate_kgh ?? "?"} kg/h detected in ${where}`;
 }
-const day = ms => { const d = new Date(ms); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const day = ms => { const d = new Date(ms); return `${MON[d.getUTCMonth()]} ${d.getUTCDate()}`; };
 function visible() {
   const q = S.q.trim().toLowerCase();
   return mailOrder().filter(id => {
-    if (!inFolder(id, S.folder) || (S.unit && unitOf(S.lib[id]) !== S.unit)) return false;
+    if (!inScope(id) || !inFolder(id, S.folder) || (S.unit && unitOf(S.lib[id]) !== S.unit)) return false;
     const a = alertOf(S.lib[id]);
     return !q || [id, mailFrom(a), mailSubj(a), a.alert_id, (S.lib[id].evidence || {}).matched_permit].join(" ").toLowerCase().includes(q);
   });
 }
 function renderChips() {
-  const ids = Object.keys(S.lib), cnt = f => ids.filter(id => inFolder(id, f) && (!S.unit || unitOf(S.lib[id]) === S.unit)).length;
-  $("#chips").innerHTML = (S.unit ? `<button class="chip on" data-unit="">유닛 ${esc(S.unit)} ${esc(UNIT_NAME[S.unit] || "")} ${SVG('<path d="M6 6l12 12M18 6 6 18"/>', 14)}</button>` : "") +
+  const ids = Object.keys(S.lib), cnt = f => ids.filter(id => inScope(id) && inFolder(id, f) && (!S.unit || unitOf(S.lib[id]) === S.unit)).length;
+  $("#chips").innerHTML = (S.unit ? `<button class="chip on" data-unit="">Unit ${esc(S.unit)} ${esc(UNIT_NAME[S.unit] || "")} ${SVG('<path d="M6 6l12 12M18 6 6 18"/>', 14)}</button>` : "") +
     FOLDERS.map(([f, l]) => { const n = cnt(f); return f === "inbox" || n ? `<button class="chip ${S.folder === f ? "on" : ""}" data-f="${f}">${l} <span class="c">${n}</span></button>` : ""; }).join("");
-  const un = ids.filter(isUnread).length;
+  const un = ids.filter(id => inScope(id) && isUnread(id)).length;
   $("#nUn").textContent = un || "";
   $("#nUn").hidden = !un;
 }
 function renderList() {
   const ids = visible();
-  $("#range").textContent = `${Object.keys(S.lib).length}건 중 ${ids.length}건`;
+  $("#range").textContent = `${ids.length} of ${Object.keys(S.lib).filter(inScope).length}`;
   $("#mails").innerHTML = ids.map(id => {
     const c = S.lib[id], a = alertOf(c), r = done(id), t = ast(a.time_utc), un = isUnread(id);
     const pre = r ? CLS[c.final.final_class].s + ", " + (OWNER[(c.card || {}).owner] || "")
-      : `${a.alert_id || id}, ${a.quantified ? "정량값 있음" : "정성 탐지"}, 현장 증빙 대조 필요`;
+      : `${a.alert_id || id}, ${a.quantified ? "quantified" : "qualitative detection"}, needs a site evidence check`;
     return `<div class="mail ${un ? "unread" : ""} ${S.sel === id ? "sel" : ""}" data-id="${id}" role="button" tabindex="0">
-      <button class="star ${S.star[id] ? "on" : ""}" data-star="${id}" aria-label="별표">${SVG(S.star[id] ? STAR.replace("<path", '<path fill="currentColor"') : STAR, 18)}</button>
-      <span class="from">${esc(mailFrom(a))}${un && t > Date.UTC(2026, 10, 26) ? '<span class="new">신규</span>' : ""}</span>
+      <button class="star ${S.star[id] ? "on" : ""}" data-star="${id}" aria-label="Star">${SVG(S.star[id] ? STAR.replace("<path", '<path fill="currentColor"') : STAR, 18)}</button>
+      <span class="from">${esc(mailFrom(a))}${un && t > Date.UTC(2026, 10, 26) ? '<span class="new">New</span>' : ""}</span>
       <span class="t">${r ? `<span class="cls ${k(c)}">${esc(c.final.final_class)}</span>` : ""}${t ? day(t) : ""}</span>
       <span class="subj">${esc(mailSubj(a))}</span>
       <span class="pre">${esc(pre)}</span></div>`;
-  }).join("") || `<div class="listempty">${S.q ? "검색 결과가 없습니다." : "조건에 맞는 경보가 없습니다."}</div>`;
+  }).join("") || `<div class="listempty">${S.q ? "No search results." : "No alerts match these filters."}</div>`;
 }
 function unitCounts() {
   const n = {};
-  for (const id of Object.keys(S.lib)) if (isUnread(id)) { const u = unitOf(S.lib[id]); n[u] = (n[u] || 0) + 1; }
+  for (const id of Object.keys(S.lib)) if (inScope(id) && isUnread(id)) { const u = unitOf(S.lib[id]); n[u] = (n[u] || 0) + 1; }
   return n;
 }
 function renderAll() {
@@ -650,7 +676,7 @@ document.querySelectorAll(".dtab").forEach(b => b.addEventListener("click", () =
 $("#reset").addEventListener("click", () => {
   S.reviewed = {}; S.loaded = {}; S.sent = {}; S.star = {}; S.unit = null; S.folder = "inbox";
   ["sb_reviewed", "sb_sent", "sb_star", "sb_loaded"].forEach(x => store.set(x, {}));
-  S.dock = "list"; closeMail(); toast("처음 상태로 돌렸습니다");
+  S.dock = "list"; closeMail(); toast("Demo reset");
 });
 $("#q").addEventListener("input", e => { S.q = e.target.value; S.dock = "list"; render(); });
 $("#rbar").addEventListener("click", e => {
@@ -660,6 +686,19 @@ $("#rbar").addEventListener("click", e => {
   if (ids[i]) open(ids[i]);
 });
 addEventListener("keydown", e => { if (e.key === "Escape" && S.sel && !$("#viewer").classList.contains("on")) closeMail(); });
+// the role sets the default scope and which buttons work; a plant sees only its own plant
+function applyRole() {
+  $("#role").value = S.role;
+  $("#scope").querySelector('[value="all"]').disabled = isPlant();
+  $("#scope").value = S.scope;
+}
+$("#role").addEventListener("change", e => {
+  S.role = e.target.value; store.set("sb_role", S.role);
+  S.scope = isPlant() ? "SYN-GPA" : "all"; applyRole();
+  render(); if (S.sel) { renderBar(); renderReader(); }
+  toast(isPlant() ? "Plant engineer, SYN-GPA: review, approve and send briefs" : "HQ methane desk: all plants, read only");
+});
+$("#scope").addEventListener("change", e => { S.scope = e.target.value; render(); if (S.sel && !inScope(S.sel)) closeMail(); });
 function filterUnit(u) { S.unit = S.unit === u ? null : u; S.dock = "list"; render(); }
 
 // ---------- reader ----------
@@ -670,8 +709,8 @@ function open(id) {
 }
 function renderBar() {
   const ids = visible().includes(S.sel) ? visible() : mailOrder(), i = ids.indexOf(S.sel);
-  $("#rbar").innerHTML = `<button class="back" data-go="close">${IC.close}닫기</button>
-    <span class="range">${ids.length}건 중 ${i + 1}번째</span><button class="ib" data-go="-1" ${i <= 0 ? "disabled" : ""} aria-label="이전 경보">${IC.prev}</button><button class="ib" data-go="1" ${i >= ids.length - 1 ? "disabled" : ""} aria-label="다음 경보">${IC.next}</button>`;
+  $("#rbar").innerHTML = `<button class="back" data-go="close">${IC.close}Close</button>
+    <span class="range">${i + 1} of ${ids.length}</span><button class="ib" data-go="-1" ${i <= 0 ? "disabled" : ""} aria-label="Previous alert">${IC.prev}</button><button class="ib" data-go="1" ${i >= ids.length - 1 ? "disabled" : ""} aria-label="Next alert">${IC.next}</button>`;
 }
 function renderReader() {
   const c = caseOf(S.sel); if (!c) return;
@@ -681,24 +720,41 @@ function renderReader() {
     <div class="mhead">
       <div class="idline">${esc(c.id)}, ${esc(a.alert_id || "")}</div>
       <h2>${esc(mailSubj(a))}</h2>
-      <div class="mmeta"><span>보낸 사람</span><span class="who">${esc(mailFrom(a))} &lt;${a.alert_source === "SATELLITE" ? "sat-notify" : "ogi-alerts"}@monitor.synthetic&gt;</span><span>${t ? fmt(t) + " AST" : ""}</span>
-        <span>받는 사람</span><span class="who">운영 환경 당번 &lt;duty@site.synthetic&gt;</span><span></span></div>
+      <div class="mmeta"><span>From</span><span class="who">${esc(mailFrom(a))} &lt;${a.alert_source === "SATELLITE" ? "sat-notify" : "ogi-alerts"}@monitor.synthetic&gt;</span><span>${t ? fmt(t) + " AST" : ""}</span>
+        <span>To</span><span class="who">${esc(PLANTS[plantOf(c)])} environmental duty &lt;duty@site.synthetic&gt;</span><span>Routed by the HQ methane desk</span></div>
     </div>
+    <div id="secFlow">${flowHTML(c)}</div>
     <div class="notice">
-      <div class="band">${a.alert_source === "SATELLITE" ? "위성 탐지 통보" : "OGI 연속감시 카메라, 가스 누출 이벤트"}</div>
+      <div class="band">${a.alert_source === "SATELLITE" ? "Satellite detection notice" : "OGI continuous monitoring camera, gas release event"}</div>
       <div class="ngrid">
-        <div><div class="k">배출률</div><div class="rate">${esc(a.rate_kgh ?? "—")}<small>kg/h${a.rate_unc_kgh ? " ± " + esc(a.rate_unc_kgh) : ""}</small></div></div>
-        <div><div class="k">탐지 시각</div><div class="v">${esc(a.time_utc || "")} UTC</div><div class="k" style="margin-top:4px;letter-spacing:0;text-transform:none">${t ? "현지 " + fmt(t) + " AST" : ""}</div></div>
-        <div><div class="k">${a.alert_source === "SATELLITE" ? "귀속 유닛" : "카메라와 구역"}</div><div class="v">${a.alert_source === "SATELLITE" ? "유닛 " + esc(a.unit_attribution || "?") : esc(a.camera_id || "") + ", " + esc(a.camera_zone || "")}</div></div>
-        <div><div class="k">정량화</div><div class="v">${a.quantified ? "정량값 있음" : "정성 탐지"}</div></div>
+        <div><div class="k">Emission rate</div><div class="rate">${esc(a.rate_kgh ?? "—")}<small>kg/h${a.rate_unc_kgh ? " ± " + esc(a.rate_unc_kgh) : ""}</small></div></div>
+        <div><div class="k">Detected at</div><div class="v">${esc(a.time_utc || "")} UTC</div><div class="k" style="margin-top:4px;letter-spacing:0;text-transform:none">${t ? "Local " + fmt(t) + " AST" : ""}</div></div>
+        <div><div class="k">${a.alert_source === "SATELLITE" ? "Attributed unit" : "Camera and zone"}</div><div class="v">${a.alert_source === "SATELLITE" ? "Unit " + esc(a.unit_attribution || "?") : esc(a.camera_id || "") + ", " + esc(a.camera_zone || "")}</div></div>
+        <div><div class="k">Quantification</div><div class="v">${a.quantified ? "Quantified" : "Qualitative detection"}</div></div>
       </div>
-      <div class="nbody">감시 시스템이 설비 구역에서 메탄 배출을 감지했습니다. 계획된 정비 작업(퍼지나 감압)인지, 실제 누출인지 현장 증빙과 대조해 1차 분류해 주세요.</div>
+      <div class="nbody">The monitoring system detected methane in a plant area. HQ has routed it to the plant. Check it against the plant documents to tell planned maintenance (a purge or blowdown) from a real leak.</div>
     </div>
     <div class="sec" id="secDocs">${S.loaded[c.id] || r ? docsHTML(c) : `
-      <div class="row"><button class="btn primary" id="loadDocs">현장 증빙 불러오기</button><span class="side" style="color:var(--ink-3);font-size:13px">작업허가서, 작업지시서, 감압 기록, 교대 일지, 설비 대장, 열린 사건 목록 (${pages}쪽)</span></div>`}</div>
-    <div class="sec" id="secRun">${r ? pipeHTML(STAGES.map(([key, label]) => ({key, label, state: "done", detail: stageDetail(c, key)})), "Upstage Studio 워크플로우 #9 실행 완료") : S.running.has(c.id) ? pipeHTML(STAGES.map(([key, label]) => ({key, label, state: "pending"})), "워크플로우 실행 중") : S.loaded[c.id] ? goHTML() : ""}</div>
+      <div class="row"><button class="btn primary" id="loadDocs">Load site evidence</button><span class="side" style="color:var(--ink-3);font-size:13px">Permit to work, work order, blowdown record, shift log, equipment register, open case list (${pages} pages)</span></div>`}</div>
+    <div class="sec" id="secRun">${r ? pipeHTML(STAGES.map(([key, label]) => ({key, label, state: "done", detail: stageDetail(c, key)})), "Upstage Studio workflow #9 finished") : S.running.has(c.id) ? pipeHTML(STAGES.map(([key, label]) => ({key, label, state: "pending"})), "Workflow running") : S.loaded[c.id] ? goHTML() : ""}</div>
     <div id="secBrief">${r ? briefHTML(c) : ""}</div>
   </div>`;
+}
+
+// the handling path: HQ routes, the plant checks, a person approves, then the field acts
+function flowHTML(c) {
+  const r = done(c.id), so = c.signoff, sent = S.sent[c.id], cls = r && (c.final || {}).final_class;
+  const field = {"CLASS 3": "Field leak inspection. A repair goes under a work permit; deferring it needs approval.",
+    "CLASS 4": "Merge into the open case, no new field visit.", "CLASS 2": "Supplement the documents, then review again.",
+    "CLASS 1": "Close after approval, no field visit."}[cls] || "Set by the verdict. A repair needs a work permit; deferring it needs approval.";
+  const ok = so && so.decision === "approve";
+  const steps = [
+    ["HQ routes the alert", `The HQ methane desk collects alerts and sends this one to ${PLANTS[plantOf(c)]}.`, "done"],
+    ["Plant checks the cause", "Upstage Studio workflow #9 checks the alert against the plant documents.", r ? "done" : "now"],
+    ["Plant engineer approves", so && !ok ? "Returned for re-check." : "Confirms the verdict and the action. Nothing closes on its own.", ok ? "done" : r ? "now" : ""],
+    ["Field action", field, sent ? "done" : ok ? "now" : ""],
+  ];
+  return `<ol class="flow" aria-label="Handling path">${steps.map(([h, t, st]) => `<li class="${st}"><b>${h}</b>${esc(t)}</li>`).join("")}</ol>`;
 }
 
 // ---------- evidence documents ----------
@@ -714,16 +770,16 @@ function flagged(c) {
 }
 function docsHTML(c, animate) {
   const g = docGroups(c), fl = done(c.id) ? flagged(c) : new Set();
-  return `<div class="sech"><div><h3>현장 증빙 ${g.length}건</h3></div><div class="side">분류 노드가 나눈 문서 단위입니다. 누르면 원본 페이지가 열립니다</div></div>
+  return `<div class="sech"><div><h3>Site evidence, ${g.length} documents</h3></div><div class="side">Document units split by the classify node. Click one to open its source page</div></div>
     <div class="docs">${g.map((d, i) => `<button class="doc ${fl.has(d.label) ? "flag" : ""} ${d.label === "others" ? "other" : ""}" data-doc="${i}" style="animation-delay:${animate ? i * 110 : 0}ms">
       <div class="sheet"><img loading="lazy" src="docs/${c.id}/p${String(d.pages[0]).padStart(2, "0")}.jpg" alt="">${d.pages.length > 1 ? '<span class="stack"></span>' : ""}<span class="pg">p.${d.pages.length > 1 ? d.pages[0] + "–" + d.pages.at(-1) : d.pages[0]}</span></div>
-      <div class="lab">${esc(DOC[d.label] || d.label)}</div><div class="sub">${d.pages.length}쪽</div></button>`).join("")}</div>`;
+      <div class="lab">${esc(DOC[d.label] || d.label)}</div><div class="sub">${d.pages.length} ${d.pages.length > 1 ? "pages" : "page"}</div></button>`).join("")}</div>`;
 }
 $("#reader").addEventListener("click", async e => {
   const t = e.target.closest("button"); if (!t) return;
   const c = caseOf(S.sel);
   if (t.id === "loadDocs") {
-    $("#secDocs").innerHTML = `<div class="side">현장 문서 저장소에서 ${esc(c.id)} 관련 문서를 찾는 중</div><div class="loadline"></div>`;
+    $("#secDocs").innerHTML = `<div class="side">Searching the plant document store for ${esc(c.id)}</div><div class="loadline"></div>`;
     await sleep(900);
     S.loaded[c.id] = true; store.set("sb_loaded", S.loaded); renderAll();
     $("#secDocs").innerHTML = docsHTML(c, true);
@@ -735,31 +791,32 @@ $("#reader").addEventListener("click", async e => {
   else if (t.classList.contains("ck")) t.classList.toggle("open");
   else if (t.id === "dispatch") dispatch(c);
   else if (t.dataset.so) signoff(c, t.dataset.so);
-  else if (t.id === "copy") navigator.clipboard.writeText(briefText(c)).then(() => toast("브리핑을 복사했습니다"));
+  else if (t.id === "copy") navigator.clipboard.writeText(briefText(c)).then(() => toast("Brief copied"));
 });
 
 // ---------- review (Studio run) ----------
 function goHTML() {
-  return `<div class="row"><button class="btn go" id="review">검토하기 <small>Upstage Studio 워크플로우 설정 #9로 분류와 판정</small></button></div>`;
+  if (!isPlant()) return `<div class="row"><span class="side">The SYN-GPA plant engineer runs this check. Switch the role to the plant to try it.</span></div>`;
+  return `<div class="row"><button class="btn go" id="review">Review <small>Classify and decide with Upstage Studio workflow setting #9</small></button></div>`;
 }
 function pipeHTML(stages, head) {
   const n = stages.filter(s => s.state === "done").length;
-  return `<div class="sech"><div><h3>${esc(head)}</h3></div><div class="side">${n} / ${stages.length} 노드</div></div>
+  return `<div class="sech"><div><h3>${esc(head)}</h3></div><div class="side">${n} / ${stages.length} nodes</div></div>
     <div class="pipe"><div class="bar" style="transform:scaleX(${Math.max(0, (n - 1) / (stages.length - 1)).toFixed(3)})"></div>
     ${stages.map(s => `<div class="node ${s.state}"><i></i><div class="nl">${esc(s.label)}</div><div class="nd">${esc(s.detail || "")}</div></div>`).join("")}</div>`;
 }
 function stageDetail(c, key) {
   const ev = c.evidence || {};
-  return {parse: ((S.pages[c.id] || {}).pages || "") + "쪽", classify: (c.docs || []).length + "건", extract: Object.values(c.ex || {}).reduce((n, v) => n + v.length, 0) + "건",
-    merge: "", evidence: ev.matched_permit && ev.matched_permit !== "None" ? ev.matched_permit : "허가서 없음",
+  return {parse: ((S.pages[c.id] || {}).pages || "") + " pages", classify: (c.docs || []).length + " docs", extract: Object.values(c.ex || {}).reduce((n, v) => n + v.length, 0) + " docs",
+    merge: "", evidence: ev.matched_permit && ev.matched_permit !== "None" ? ev.matched_permit : "No permit",
     final: (c.final || {}).final_class || "", card: OWNER[(c.card || {}).owner] || (c.card || {}).owner || "", validate: (c.validate || {}).verdict || ""}[key];
 }
 async function review(id) {
-  if (S.running.has(id)) return;
+  if (S.running.has(id) || !isPlant()) return;
   S.running.add(id);
   const c = caseOf(id), box = () => $("#secRun");
   const paint = (stages, head) => { if (S.sel === id) box().innerHTML = pipeHTML(stages, head); };
-  paint(STAGES.map(([key, label], i) => ({key, label, state: i ? "pending" : "running"})), "워크플로우 실행 중");
+  paint(STAGES.map(([key, label], i) => ({key, label, state: i ? "pending" : "running"})), "Workflow running");
   box().scrollIntoView({behavior: "smooth", block: "center"});
   let result = null;
   try {
@@ -767,7 +824,7 @@ async function review(id) {
       const pace = [900, 800, 1300, 500, 1500, 1200, 900, 500];
       for (let i = 0; i < STAGES.length; i++) {
         await sleep(pace[i]);
-        paint(STAGES.map(([key, label], j) => ({key, label, state: j <= i ? "done" : j === i + 1 ? "running" : "pending", detail: j <= i ? stageDetail(c, key) : ""})), "워크플로우 실행 중");
+        paint(STAGES.map(([key, label], j) => ({key, label, state: j <= i ? "done" : j === i + 1 ? "running" : "pending", detail: j <= i ? stageDetail(c, key) : ""})), "Workflow running");
       }
       result = c;
     } else {
@@ -776,18 +833,19 @@ async function review(id) {
         await sleep(1200);
         const st = await getJSON(`${S.api}/api/runs/${run}`);
         if (st.stages) paint(st.stages.map((s, i) => ({key: s.key, label: STAGES[i] ? STAGES[i][1] : s.label, state: s.state, detail: s.detail})),
-          st.state === "uploading" ? "Studio에 문서 올리는 중" : "워크플로우 실행 중");
+          st.state === "uploading" ? "Uploading documents to Studio" : "Workflow running");
         if (st.state === "error") throw new Error(st.error);
         if (st.state === "done") { S.saved[id] = st.case; result = caseOf(id); break; }
       }
     }
     S.reviewed[id] = {at: new Date().toISOString(), signoff: null};
     store.set("sb_reviewed", S.reviewed);
-    paint(STAGES.map(([key, label]) => ({key, label, state: "done", detail: stageDetail(result, key)})), "Upstage Studio 워크플로우 #9 실행 완료");
+    paint(STAGES.map(([key, label]) => ({key, label, state: "done", detail: stageDetail(result, key)})), "Upstage Studio workflow #9 finished");
     renderAll();
     if (S.sel === id) {
       $("#secDocs").innerHTML = docsHTML(result);
       $("#secBrief").innerHTML = briefHTML(result);
+      $("#secFlow").innerHTML = flowHTML(caseOf(id));
       setTimeout(() => $("#secBrief").scrollIntoView({behavior: "smooth", block: "start"}), 250);
     }
     toast(`${id}: ${result.final.final_class}, ${CLS[result.final.final_class].s}`);
@@ -798,30 +856,30 @@ async function review(id) {
 }
 
 // ---------- field brief ----------
-function koAction(c) {
+function actionText(c) {
   const f = c.final || {}, ev = c.evidence || {}, card = c.card || {};
   const bad = CHECKS.filter(x => f[x[1]] && f[x[1]] !== "Pass");
   const supp = (card.documents_to_supplement || []).map(x => DOC[x] || x);
   switch (f.final_class) {
     case "CLASS 3":
       return f.matched_permit === "None" || !f.matched_permit
-        ? "경보 구역을 설명할 작업허가서나 감압 기록이 없습니다. LDAR 점검팀을 바로 보내 누출 여부를 확인하세요."
-        : `허가서 ${f.matched_permit}는 있지만 ${bad.map(x => x[3]).join(", ")} 검사가 맞지 않아 계획 배출로 설명되지 않습니다. 누출 점검을 먼저 하세요.`;
+        ? "No permit or blowdown record explains the alert zone. Send the LDAR team now to check for a leak."
+        : `Permit ${f.matched_permit} exists, but the ${bad.map(x => x[3].toLowerCase()).join(", ")} ${bad.length > 1 ? "checks fail" : "check fails"}, so planned venting does not explain it. Inspect for a leak first.`;
     case "CLASS 4": {
       const oc = (ev.open_cases || [])[0];
-      return `새 사건을 만들지 말고 열린 사건 ${oc ? String(oc[0]).replace(/\s+/g, "") : ""}에 병합하세요. 엔지니어 확인 뒤 종결합니다.`;
+      return `Do not open a new case. Merge into open case ${oc ? String(oc[0]).replace(/\s+/g, "") : ""} and close it after an engineer check.`;
     }
     case "CLASS 2":
-      return `허가서 ${f.matched_permit}로 계획 배출이 설명되지만 ${bad.map(x => x[3]).join(", ")} 항목이 통과하지 못했습니다. ${supp.length ? supp.join(", ") + "를 보완해 다시 올려 주세요." : ""}`;
+      return `Permit ${f.matched_permit} explains planned venting, but ${bad.map(x => x[3].toLowerCase()).join(", ")} did not pass. ${supp.length ? "Supplement the " + supp.map(x => x.toLowerCase()).join(", ") + " and upload again." : ""}`;
     default:
-      return `허가서 ${f.matched_permit}의 계획 작업으로 설명됩니다. 모든 검사를 통과했으니 엔지니어 확인 후 종결하세요.`;
+      return `Explained by planned work under permit ${f.matched_permit}. All checks passed; close it after an engineer check.`;
   }
 }
 function briefText(c) {
   const f = c.final, card = c.card || {};
-  return [`[Solar Bear] ${c.id} ${f.final_class} — ${CLS[f.final_class].t}`, `담당: ${OWNER[card.owner] || card.owner}`, `조치: ${koAction(c)}`,
+  return [`[Solar Bear] ${c.id} ${f.final_class} — ${CLS[f.final_class].t}`, `Owner: ${OWNER[card.owner] || card.owner}`, `Action: ${actionText(c)}`,
     ...(card.findings || []).map(x => `- ${CHECK_BY_KEY[x.key] ? CHECK_BY_KEY[x.key][3] : x.key} ${x.status}: ${x.issue}`),
-    `워크플로우 원문: ${card.next_action || ""}`].join("\n");
+    `Workflow output: ${card.next_action || ""}`].join("\n");
 }
 function pageFor(c, source) {
   const label = String(source || "").split(" ")[0];
@@ -832,81 +890,85 @@ function briefHTML(c) {
   const f = c.final || {}, card = c.card || {}, a = alertOf(c), info = CLS[f.final_class] || {t: "", s: ""};
   const fins = card.findings || [];
   const so = c.signoff, sent = S.sent[c.id];
-  return `<div class="sec"><div class="sech"><div><h3>판정과 조치</h3></div>
-      <div class="side">Job ${esc(c.job || "")} <a href="${STUDIO}?configVer=9&job=${encodeURIComponent(c.job || "")}" target="_blank" rel="noopener">Studio에서 열기</a></div></div>
+  return `<div class="sec"><div class="sech"><div><h3>Verdict and action</h3></div>
+      <div class="side">Job ${esc(c.job || "")} <a href="${STUDIO}?configVer=9&job=${encodeURIComponent(c.job || "")}" target="_blank" rel="noopener">Open in Studio</a></div></div>
     <div class="brief ${k(c)}">
       <div class="btop">
         <div class="bigcls">${esc(f.final_class)}</div>
-        <div class="bhead"><h3>${esc(info.t)}</h3><p>${esc(koAction(c))}</p></div>
+        <div class="bhead"><h3>${esc(info.t)}</h3><p>${esc(actionText(c))}</p></div>
       </div>
       <div class="bmeta">
-        <div><div class="k">담당</div><div class="v">${esc(OWNER[card.owner] || card.owner || "—")}</div></div>
-        <div><div class="k">매칭 허가서</div><div class="v mono" style="font-size:13.5px">${esc(f.matched_permit || "None")}</div></div>
-        <div><div class="k">경보</div><div class="v">${esc(a.rate_kgh ?? "—")} kg/h, ${esc(a.camera_zone || "유닛 " + (a.unit_attribution || ""))}</div></div>
-        <div><div class="k">검사</div><div class="v">${CHECKS.filter(x => f[x[1]] === "Pass").length} / 8 통과</div></div>
+        <div><div class="k">Owner</div><div class="v">${esc(OWNER[card.owner] || card.owner || "—")}</div></div>
+        <div><div class="k">Matched permit</div><div class="v mono" style="font-size:13.5px">${esc(f.matched_permit || "None")}</div></div>
+        <div><div class="k">Alert</div><div class="v">${esc(a.rate_kgh ?? "—")} kg/h, ${esc(a.camera_zone || "unit " + (a.unit_attribution || ""))}</div></div>
+        <div><div class="k">Checks</div><div class="v">${CHECKS.filter(x => f[x[1]] === "Pass").length} / 8 passed</div></div>
       </div>
-      <div class="orig"><b>워크플로우 원문</b>${esc(card.next_action || "")}</div>
+      <div class="orig"><b>Workflow output</b>${esc(card.next_action || "")}</div>
     </div></div>
-    <div class="sec"><div class="sech"><div><h3>${fins.length ? "확인이 필요한 항목" : "문제 항목 없음"}</h3></div></div>
+    <div class="sec"><div class="sech"><div><h3>${fins.length ? "Items to check" : "No issues found"}</h3></div></div>
       ${fins.length ? `<div class="issues">${fins.map(x => { const ck = CHECK_BY_KEY[x.key], pg = pageFor(c, x.source); return `
         <div class="issue ${esc(x.status)}"><div class="st">${esc(x.status)}<small>${ck ? ck[0] + " " + ck[3] : esc(x.key)}</small></div>
-        <div><div class="tx">${esc(x.issue)}</div><div class="src">근거: ${esc(DOC[String(x.source).split(" ")[0]] || "")} ${esc(String(x.source).split(" ").slice(1).join(" "))}</div></div>
-        ${pg ? `<button class="open" data-page="${pg}">원본 p.${pg} 보기</button>` : "<span></span>"}</div>`; }).join("")}</div>` :
-        `<div class="ok-all">여덟 가지 검사를 모두 통과했습니다. 허가 시간, 작업지시 상태, 설비 범위, 배출률, 서명, 일지, 계량기, 중복 여부가 모두 맞습니다.</div>`}
-      ${(card.documents_to_supplement || []).length ? `<div style="margin-top:16px"><h4 class="sub">보완할 문서</h4><div class="supp">${card.documents_to_supplement.map(x => `<span>${esc(DOC[x] || x)}</span>`).join("")}</div></div>` : ""}
+        <div><div class="tx">${esc(x.issue)}</div><div class="src">Source: ${esc(DOC[String(x.source).split(" ")[0]] || "")} ${esc(String(x.source).split(" ").slice(1).join(" "))}</div></div>
+        ${pg ? `<button class="open" data-page="${pg}">Open source p.${pg}</button>` : "<span></span>"}</div>`; }).join("")}</div>` :
+        `<div class="ok-all">All eight checks passed: permit timing, work order status, equipment scope, emission rate, signatures, shift log, meter calibration and duplicates all agree.</div>`}
+      ${(card.documents_to_supplement || []).length ? `<div style="margin-top:16px"><h4 class="sub">Documents to supplement</h4><div class="supp">${card.documents_to_supplement.map(x => `<span>${esc(DOC[x] || x)}</span>`).join("")}</div></div>` : ""}
     </div>
-    <div class="sec"><div class="sech"><div><h3>검사 결과</h3></div><div class="side">칸을 누르면 계산 근거</div></div>
+    <div class="sec"><div class="sech"><div><h3>Check results</h3></div><div class="side">Click a cell to see the calculation</div></div>
       <div class="checks">${CHECKS.map(([n, key, tr, label]) => `<button class="ck"><div class="n">${n}</div><div class="l">${label}</div><div class="r ${esc(f[key])}">${esc(String(f[key] || "—").toUpperCase())}</div><div class="tr">${esc(f[tr] || "")}</div></button>`).join("")}</div>
-      <div class="side" style="margin-top:10px;color:var(--ink-3);font-size:13px">등급 근거: <span class="mono">${esc(f.trace_class || "")}</span></div>
+      <div class="side" style="margin-top:10px;color:var(--ink-3);font-size:13px">Class basis: <span class="mono">${esc(f.trace_class || "")}</span></div>
     </div>
-    <div class="sec"><div class="sech"><div><h3>시간 축</h3></div></div>${timeline(c)}</div>
+    <div class="sec"><div class="sech"><div><h3>Time axis</h3></div></div>${timeline(c)}</div>
     <div class="sign">
-      ${sent ? `<span class="sent">${esc(OWNER[card.owner] || card.owner)}에게 ${esc(sent.slice(11, 16))}에 전달됨</span>` : `<button class="btn primary" id="dispatch">현장 관리자에게 전달</button>`}
-      <button class="btn" id="copy">브리핑 복사</button>
+      ${so ? `<span class="done"><b>${so.decision === "approve" ? "Approved" : "Returned for re-check"}</b>, ${esc(so.by)}${so.note ? ", " + esc(so.note) : ""}</span>`
+        : !isPlant() ? `<span class="done">Waiting for the SYN-GPA plant engineer to approve this verdict</span>`
+        : `<input id="by" placeholder="Approver name" aria-label="Approver name" value="${esc(store.get("sb_by", ""))}"><input id="note" class="note" placeholder="Note (optional)" aria-label="Note">
+        <button class="btn" data-so="return">Return for re-check</button><button class="btn primary" data-so="approve">Approve verdict</button>`}
       <span style="flex:1"></span>
-      ${so ? `<span class="done"><b>${so.decision === "approve" ? "승인" : "반려"}</b>, ${esc(so.by)}${so.note ? ", " + esc(so.note) : ""}</span>` : `
-        <input id="by" placeholder="확인자 이름" value="${esc(store.get("sb_by", ""))}"><input id="note" class="note" placeholder="메모 (선택)">
-        <button class="btn" data-so="return">반려</button><button class="btn primary" data-so="approve">승인</button>`}
+      <button class="btn" id="copy">Copy brief</button>
+      ${so && so.decision === "approve" ? (sent ? `<span class="sent">Sent to ${esc(OWNER[card.owner] || card.owner)} at ${esc(sent.slice(11, 16))}</span>`
+        : isPlant() ? `<button class="btn primary" id="dispatch">Send brief to ${esc(OWNER[card.owner] || card.owner)}</button>` : "") : ""}
+    </div>
+    <p class="signnote">Approving confirms that this verdict is right and the action goes ahead. Nothing closes on its own; the field brief goes out only after approval.</p>
     </div>`;
 }
 async function dispatch(c) {
   try {
     if (S.mode !== "static") await getJSON(`${S.api}/api/cases/${c.id}/dispatch`, {method: "POST"});
     S.sent[c.id] = new Date(Date.now() + 3 * 3600e3).toISOString(); store.set("sb_sent", S.sent);
-    toast(`${OWNER[c.card.owner] || c.card.owner}에게 브리핑을 보냈습니다${S.mode === "static" ? " (데모)" : ""}`);
-    $("#secBrief").innerHTML = briefHTML(caseOf(c.id)); renderAll();
-  } catch (e) { toast("전달 실패: " + e.message); }
+    toast(`Brief sent to ${OWNER[c.card.owner] || c.card.owner}${S.mode === "static" ? " (demo)" : ""}`);
+    $("#secBrief").innerHTML = briefHTML(caseOf(c.id)); $("#secFlow").innerHTML = flowHTML(caseOf(c.id)); renderAll();
+  } catch (e) { toast("Send failed: " + e.message); }
 }
 async function signoff(c, decision) {
-  const by = ($("#by").value || "").trim(); if (!by) { toast("확인자 이름을 적어 주세요"); $("#by").focus(); return; }
+  const by = ($("#by").value || "").trim(); if (!by) { toast("Enter the approver name"); $("#by").focus(); return; }
   store.set("sb_by", by);
   const note = ($("#note").value || "").trim();
   let so = {decision, by, note, at: new Date().toISOString()};
   try {
     if (S.mode !== "static") so = (await getJSON(`${S.api}/api/cases/${c.id}/signoff`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({decision, by, note})})).signoff;
     S.reviewed[c.id] = {...(S.reviewed[c.id] || {}), signoff: so}; store.set("sb_reviewed", S.reviewed);
-    toast(decision === "approve" ? "승인했습니다" : "반려했습니다");
-    $("#secBrief").innerHTML = briefHTML(caseOf(c.id));
-  } catch (e) { toast("저장 실패: " + e.message); }
+    toast(decision === "approve" ? "Verdict approved" : "Returned for re-check");
+    $("#secBrief").innerHTML = briefHTML(caseOf(c.id)); $("#secFlow").innerHTML = flowHTML(caseOf(c.id)); renderAll();
+  } catch (e) { toast("Save failed: " + e.message); }
 }
 
 function timeline(c) {
   const ev = c.evidence || {}, A = ast(alertOf(c).time_utc || ev.time_utc), lanes = [];
   const f = parseT(ev.valid_from), t = parseT(ev.valid_to);
   if (f && t) {
-    const segs = [{a: f, b: t, cls: "", tip: "허가 유효"}], nt = parseT(ev.renewal_new_valid_to);
+    const segs = [{a: f, b: t, cls: "", tip: "Permit valid"}], nt = parseT(ev.renewal_new_valid_to);
     const okR = ev.renewal_issuer_signed_at && ev.renewal_receiver_signed_at;
-    if (nt) segs.push({a: t, b: nt, cls: okR ? "ext" : "bad", tip: okR ? "갱신 (두 서명)" : "갱신 서명 누락 — 무효"});
-    lanes.push({lbl: "허가 " + (ev.matched_permit || ""), segs});
+    if (nt) segs.push({a: t, b: nt, cls: okR ? "ext" : "bad", tip: okR ? "Renewal, both signed" : "Renewal signature missing, so not valid"});
+    lanes.push({lbl: "Permit " + (ev.matched_permit || ""), segs});
   }
   const bs = parseT(ev.bd_start);
-  if (ev.bd_present && bs) { const be = bs + (+ev.duration_min || 0) * 60e3; lanes.push({lbl: "감압 기록", segs: [{a: bs, b: be, cls: "bd", tip: "감압"}, {a: be, b: be + 30 * 60e3, cls: "grace", tip: "+30분 허용"}]}); }
+  if (ev.bd_present && bs) { const be = bs + (+ev.duration_min || 0) * 60e3; lanes.push({lbl: "Blowdown record", segs: [{a: bs, b: be, cls: "bd", tip: "Blowdown"}, {a: be, b: be + 30 * 60e3, cls: "grace", tip: "+30 min allowance"}]}); }
   const ws = parseT(ev.actual_start);
-  if (ev.wo_present && ws) lanes.push({lbl: "작업지시", segs: [{a: ws, b: parseT(ev.actual_finish) || ws + 90e3, cls: "", tip: "실제 시작 – 종료"}]});
+  if (ev.wo_present && ws) lanes.push({lbl: "Work order", segs: [{a: ws, b: parseT(ev.actual_finish) || ws + 90e3, cls: "", tip: "Actual start to finish"}]});
   const pts = (ev.log_hits || []).map(h => ({t: parseT(h[0] + " " + h[2]), tip: h[3]})).filter(p => p.t);
-  if (pts.length) lanes.push({lbl: "교대 일지", pts});
+  if (pts.length) lanes.push({lbl: "Shift log", pts});
   const all = [A, ...lanes.flatMap(l => (l.segs || []).flatMap(s => [s.a, s.b]).concat((l.pts || []).map(p => p.t)))].filter(Boolean);
-  if (all.length < 2) return `<div class="tl"><div class="none">경보 시각을 설명할 허가, 감압, 일지 기록이 없습니다 — 계획 배출의 근거가 없다는 뜻입니다.</div></div>`;
+  if (all.length < 2) return `<div class="tl"><div class="none">No permit, blowdown or log record explains the alert time, so there is no basis for planned venting.</div></div>`;
   let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * .06 || 3600e3; lo -= pad; hi += pad;
   const x = v => ((v - lo) / (hi - lo) * 100).toFixed(2) + "%", w = (p, q) => (Math.max(q - p, 0) / (hi - lo) * 100).toFixed(2) + "%";
   const step = [1, 2, 3, 6, 12, 24].map(h => h * 3600e3).find(s => (hi - lo) / s <= 6) || 48 * 3600e3;
@@ -915,20 +977,20 @@ function timeline(c) {
   return `<div class="tl">${lanes.map(l => `<div class="lane"><div class="lbl">${esc(l.lbl)}</div><div class="track">
       ${(l.segs || []).map(s => `<div class="seg ${s.cls}" style="left:${x(s.a)};width:${w(s.a, s.b)}" title="${esc(s.tip + ", " + fmt(s.a) + " – " + fmt(s.b))}"></div>`).join("")}
       ${(l.pts || []).map(p => `<div class="pt" style="left:${x(p.t)}" title="${esc(fmt(p.t) + " " + p.tip)}"></div>`).join("")}${al}</div></div>`).join("")}
-    <div class="lane"><div class="lbl" style="color:var(--bad)">경보</div><div class="track">${al}${A ? `<span class="alt" style="left:${x(A)}">${fmt(A)}</span>` : ""}</div></div>
+    <div class="lane"><div class="lbl" style="color:var(--bad)">Alert</div><div class="track">${al}${A ? `<span class="alt" style="left:${x(A)}">${fmt(A)}</span>` : ""}</div></div>
     <div class="axis"><span></span><div class="ticks">${ticks.map(v => `<span style="left:${x(v)}">${fmt(v)}</span>`).join("")}</div></div></div>`;
 }
 
 // ---------- board ----------
 function renderBoard() {
-  const ids = Object.keys(S.reviewed).filter(id => S.lib[id]);
+  const ids = Object.keys(S.reviewed).filter(id => S.lib[id] && inScope(id));
   $("#board").innerHTML = ["CLASS 3", "CLASS 4", "CLASS 2", "CLASS 1"].map(cl => {
     const list = ids.map(caseOf).filter(c => c.final.final_class === cl).sort((p, q) => (+alertOf(q).rate_kgh || 0) - (+alertOf(p).rate_kgh || 0));
-    return `<div class="col k${cl.slice(-1)}"><div class="colh"><div class="led">${cl}</div><div class="t">${CLS[cl].col}, ${list.length}건</div></div>
+    return `<div class="col k${cl.slice(-1)}"><div class="colh"><div class="led">${cl}</div><div class="t">${CLS[cl].col}, ${list.length}</div></div>
       <div class="cards">${list.map(c => { const a = alertOf(c); return `<button class="bc" data-id="${c.id}"><div class="id">${c.id}</div>
-        <div class="s">${esc(mailFrom(a))}, ${esc(a.rate_kgh)} kg/h</div><div class="a">${esc(koAction(c))}</div>
-        <div class="f"><span>${esc(OWNER[c.card.owner] || c.card.owner)}</span><span>${c.signoff ? (c.signoff.decision === "approve" ? "승인됨" : "반려됨") : S.sent[c.id] ? "전달됨" : "확인 대기"}</span></div></button>`; }).join("")
-        || `<div class="colempty">아직 없습니다. 수신함에서 경보를 검토하세요.</div>`}</div></div>`;
+        <div class="s">${esc(mailFrom(a))}, ${esc(a.rate_kgh)} kg/h</div><div class="a">${esc(actionText(c))}</div>
+        <div class="f"><span>${esc(OWNER[c.card.owner] || c.card.owner)}</span><span>${c.signoff ? (c.signoff.decision === "approve" ? (S.sent[c.id] ? "Brief sent" : "Approved") : "Returned") : "Awaiting approval"}</span></div></button>`; }).join("")
+        || `<div class="colempty">None yet. Review alerts from the inbox.</div>`}</div></div>`;
   }).join("");
 }
 $("#board").addEventListener("click", e => { const b = e.target.closest(".bc"); if (b) open(b.dataset.id); });
@@ -944,7 +1006,7 @@ function viewer(c, docIdx, page) {
 }
 function paintViewer() {
   const x = V.pages[V.i];
-  $("#vbox").innerHTML = `<img id="vimg" src="docs/${V.c.id}/p${String(x.p).padStart(2, "0")}.jpg" alt="${esc((DOC[x.label] || x.label) + " " + x.p + "쪽")}">`;
+  $("#vbox").innerHTML = `<img id="vimg" src="docs/${V.c.id}/p${String(x.p).padStart(2, "0")}.jpg" alt="${esc((DOC[x.label] || x.label) + ", page " + x.p)}">`;
   $("#vh").innerHTML = `<b>${esc(DOC[x.label] || x.label)}</b><span>${esc(V.c.id)}, p.${x.p} / ${(S.pages[V.c.id] || {}).pages || V.pages.length}</span>`;
 }
 function closeViewer() { $("#viewer").classList.remove("on"); $("#viewer").setAttribute("aria-hidden", "true"); }
@@ -964,8 +1026,8 @@ setTheme(store.get("sb_theme", "light"));
 $("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light"));
 
 // ---------- the plant: a digital twin of the site, alerts marked where they were detected ----------
-const EQ_KIND = {V: "용기", P: "펌프", E: "열교환기", K: "압축기", FL: "플레어 스택", VS: "벤트 스택"};
-const EQ_NAME = {"210-V-201": "입구 분리기", "230-V-305": "글리콜 접촉탑", "230-V-310": "글리콜 플래시 드럼", "290-VS-901": "콜드 벤트", "290-FL-902": "플레어"};
+const EQ_KIND = {V: "Vessel", P: "Pump", E: "Heat exchanger", K: "Compressor", FL: "Flare stack", VS: "Vent stack"};
+const EQ_NAME = {"210-V-201": "Inlet separator", "230-V-305": "Glycol contactor", "230-V-310": "Glycol flash drum", "290-VS-901": "Cold vent", "290-FL-902": "Flare"};
 const tagNorm = t => String(t || "").replace(/\s+/g, "");
 function eqListOf(c) {
   const a = alertOf(c), z = (((c.ex || {}).equipment_register || [])[0] || {}).camera_zones || [];
@@ -1276,7 +1338,7 @@ const Plant = (() => {
   }
   function hover(e) {
     const hit = pick(e), coord = $("#twcoord");
-    if (hit && coord) coord.textContent = `동 ${hit.point.x.toFixed(1)} m, 북 ${(-hit.point.z).toFixed(1)} m, 높이 ${Math.max(0, hit.point.y).toFixed(1)} m`;
+    if (hit && coord) coord.textContent = `E ${hit.point.x.toFixed(1)} m, N ${(-hit.point.z).toFixed(1)} m, elevation ${Math.max(0, hit.point.y).toFixed(1)} m`;
     const t = hit && hit.object.userData.eq;
     if (t !== hovered) {
       hovered = t || null;
@@ -1292,16 +1354,16 @@ const Plant = (() => {
     const el = $("#eqcard"); if (!el) return;
     if (!t) { el.hidden = true; return; }
     if (!ix) ix = twinIndex();
-    const o = ix[t] || {alerts: new Set(), permits: new Set()}, kind = EQ_KIND[(t.split("-")[1] || "").replace(/\d+/g, "")] || "설비";
+    const o = ix[t] || {alerts: new Set(), permits: new Set()}, kind = EQ_KIND[(t.split("-")[1] || "").replace(/\d+/g, "")] || "Equipment";
     const u = t.split("-")[0];
     el.innerHTML = `<div class="eh"><b>${esc(t)}</b><span>${esc(EQ_NAME[t] || kind)}</span></div>
-      <dl><dt>유닛</dt><dd>${esc(u)} ${esc(UNIT_NAME[u] || "")}</dd>
-      <dt>종류</dt><dd>${esc(kind)}</dd>
-      <dt>공정 연결</dt><dd>${esc(o.conn || "기록 없음")}</dd>
-      <dt>유량계</dt><dd>${o.meter ? esc(o.meter) + (o.cal ? `, 교정 기한 ${esc(o.cal)}` : "") : "없음"}</dd>
-      <dt>구역 경보</dt><dd>${o.alerts.size}건</dd>
-      <dt>작업 허가</dt><dd>${o.permits.size}건</dd></dl>
-      <p>설비 대장과 케이스 문서에서 모은 값입니다.</p>`;
+      <dl><dt>Unit</dt><dd>${esc(u)} ${esc(UNIT_NAME[u] || "")}</dd>
+      <dt>Type</dt><dd>${esc(kind)}</dd>
+      <dt>Process links</dt><dd>${esc(o.conn || "No record")}</dd>
+      <dt>Flow meter</dt><dd>${o.meter ? esc(o.meter) + (o.cal ? `, calibration due ${esc(o.cal)}` : "") : "None"}</dd>
+      <dt>Zone alerts</dt><dd>${o.alerts.size}</dd>
+      <dt>Work permits</dt><dd>${o.permits.size}</dd></dl>
+      <p>Values gathered from the equipment register and the case documents.</p>`;
     el.hidden = false;
     const W = innerWidth, H = innerHeight, w = el.offsetWidth, h = el.offsetHeight;
     el.style.left = Math.min(W - w - 16, e.clientX + 16) + "px"; el.style.top = Math.min(H - h - 16, e.clientY + 16) + "px";
@@ -1384,7 +1446,7 @@ const Plant = (() => {
   function timeline() {
     const el = $("#twline"); if (!el) return;
     const sp = span(); if (!sp) { el.replaceChildren(); return; }
-    const ids = Object.keys(S.lib), x = t => ((t - sp.a) / (sp.b - sp.a) * 100).toFixed(2);
+    const ids = Object.keys(S.lib).filter(inScope), x = t => ((t - sp.a) / (sp.b - sp.a) * 100).toFixed(2);
     el.innerHTML = ids.map(id => {
       const a = alertOf(S.lib[id]), t = parseT(a.time_utc); if (t == null) return "";
       const h = 8 + Math.min(24, Math.log10(Math.max(+a.rate_kgh || 1, 1)) * 10);
@@ -1397,12 +1459,12 @@ const Plant = (() => {
     const sp = span(); if (!sp) return;
     if (S.sel) closeMail();
     play = {sp, t0: performance.now(), D: 12000};
-    $("#twplay").textContent = "정지"; $("#twplay").setAttribute("aria-pressed", "true"); $("#twhead").hidden = false;
+    $("#twplay").textContent = "Stop"; $("#twplay").setAttribute("aria-pressed", "true"); $("#twhead").hidden = false;
   }
   function stopPlay() {
     if (!play) return;
     play = null;
-    $("#twplay").textContent = "재생"; $("#twplay").setAttribute("aria-pressed", "false");
+    $("#twplay").textContent = "Play"; $("#twplay").setAttribute("aria-pressed", "false");
     const h = $("#twhead"); if (h) h.hidden = true;
     document.querySelectorAll("#twline .tk").forEach(b => b.classList.remove("past", "now"));
     $("#twnow").textContent = "";
@@ -1458,7 +1520,7 @@ const Plant = (() => {
       ix = null; timeline();
       for (const [u, o] of Object.entries(units)) {
         const c = n[u] || 0, el = o.tag.el, badge = el.querySelector(".n");
-        badge.hidden = !c; badge.textContent = c ? `미검토 ${c}` : "";
+        badge.hidden = !c; badge.textContent = c ? `Unreviewed ${c}` : "";
         el.classList.toggle("on", sel === u); el.classList.toggle("dim", !!sel && sel !== u);
         if (!play) markAt(u, focusU ? 0 : c, c > 2);
       }

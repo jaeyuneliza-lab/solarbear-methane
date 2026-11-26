@@ -2,7 +2,7 @@
 
 Input: a JSON file {CASE-0NN: {id, file, job, ex, pages, docs, raw: {evidence, final, card}, validate}}
 (or the same gzipped and base64-encoded). The three Instruct outputs are parsed here
-with the bridge's own parser; 증빙 대조 sometimes stops before its closing brace.
+with the bridge's own parser; the evidence check node (증빙 대조) sometimes stops before its closing brace.
 
 Usage (from SolarBear_메탄데모/): python tools/build_mock.py <dump.json|dump.b64>
 """

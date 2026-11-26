@@ -141,8 +141,8 @@ def run_job(fid, run):
         job = api("POST", "/responses", body)
     except StudioError as e:
         if "No access to file" in str(e):
-            raise StudioError("이 PDF는 워크플로우의 Studio 파일 목록에 없습니다. Studio 파일 목록에 먼저 올린 뒤 "
-                              "여기서 다시 실행하세요(서버가 내용으로 같은 파일을 찾습니다).") from None
+            raise StudioError("This PDF is not in the workflow's Studio file list. Upload it there first, then "
+                              "run it here again (the bridge finds the same file by content).") from None
         raise
     jid = job.get("id")
     if not jid:
@@ -166,14 +166,14 @@ def run_job(fid, run):
 
 # The setting #9 graph in order: key, label, how an output item is recognised (step_type or a name fragment)
 STAGES = [
-    ("parse", "문서 읽기 (Parse)", "document-parse"),
-    ("classify", "문서 종류 분류 (Classify)", "document-classify"),
-    ("extract", "값 추출 ×7 (Extract)", "information-extract"),
-    ("merge", "경보 1건으로 합치기 (Merge)", "merge"),
-    ("evidence", "증빙 대조", "증빙 대조"),
-    ("final", "계산·최종 판정", "최종 판정"),
-    ("card", "액션 카드", "액션 카드"),
-    ("validate", "판정 형식 검증 (Validate)", "validate"),
+    ("parse", "Parse", "document-parse"),
+    ("classify", "Classify", "document-classify"),
+    ("extract", "Extract ×7", "information-extract"),
+    ("merge", "Merge per alert", "merge"),
+    ("evidence", "Evidence check", "증빙 대조"),
+    ("final", "Calculate and decide", "최종 판정"),
+    ("card", "Action card", "액션 카드"),
+    ("validate", "Validate", "validate"),
 ]
 
 
@@ -190,15 +190,15 @@ def stage_detail(key, items):
     objs = [d for t in texts for o in loose_json(t) for d in flatten(o)]
     if key == "parse":
         pr = next((it.get("progress") for it in items if it.get("progress")), None)
-        return f"{pr['total']}쪽" if pr and pr.get("total") else ""
+        return f"{pr['total']} pages" if pr and pr.get("total") else ""
     if key == "classify":
         kinds = sorted({t for t in texts if isinstance(t, str) and re.fullmatch(r"[a-z_]+", t)})
-        return f"문서 {len(kinds)}종" if kinds else ""
+        return f"{len(kinds)} document types" if kinds else ""
     if key == "extract":
-        return f"문서 {len(items)}건"
+        return f"{len(items)} docs"
     if key == "evidence":
         d = next((d for d in objs if "candidates" in d), None)
-        return f"허가서 {d.get('matched_permit') or 'None'}" if d else ""
+        return f"Permit {d.get('matched_permit') or 'None'}" if d else ""
     if key in ("final", "card"):
         d = next((d for d in objs if "final_class" in d), None)
         return d["final_class"] if d else ""
@@ -239,10 +239,10 @@ def mock_stages(case, elapsed):
     pace = [2, 2, 3, 1, 4, 3, 2, 1]
     ex, ev, fin = case.get("ex") or {}, case.get("evidence") or {}, case.get("final") or {}
     details = {
-        "parse": f"{max((p['end'] for d in case.get('docs') or [] for p in d['pages']), default=0)}쪽",
-        "classify": f"문서 {len(case.get('docs') or [])}건",
-        "extract": f"문서 {sum(len(v) for v in ex.values())}건", "merge": "",
-        "evidence": f"허가서 {ev.get('matched_permit') or 'None'}",
+        "parse": f"{max((p['end'] for d in case.get('docs') or [] for p in d['pages']), default=0)} pages",
+        "classify": f"{len(case.get('docs') or [])} docs",
+        "extract": f"{sum(len(v) for v in ex.values())} docs", "merge": "",
+        "evidence": f"Permit {ev.get('matched_permit') or 'None'}",
         "final": fin.get("final_class", ""), "card": (case.get("card") or {}).get("owner", ""),
         "validate": (case.get("validate") or {}).get("verdict", ""),
     }
@@ -400,10 +400,10 @@ def notify(case):
     }
     hook = os.environ.get("NOTIFY_WEBHOOK_" + str(cls or "").replace(" ", "").upper(), "").strip() or WEBHOOK
     if hook:
-        head = "누출 점검 우선 — " if cls == "CLASS 3" else ""
+        head = "Leak inspection first: " if cls == "CLASS 3" else ""
         link = f" {SITE_URL}#{case['id']}" if SITE_URL else ""
-        text = (f"[Solar Bear] {head}{case['id']} {cls} · 허가서 {msg['matched_permit']} · "
-                f"담당 {msg['owner']}\n다음 조치: {msg['next_action']}{link}")
+        text = (f"[Solar Bear] {head}{case['id']} {cls}, permit {msg['matched_permit']}, "
+                f"owner {msg['owner']}\nNext action:{msg['next_action']}{link}")
         try:
             req = urllib.request.Request(hook, data=json.dumps({"text": text}).encode(), method="POST",
                                          headers={"Content-Type": "application/json"})
@@ -455,7 +455,7 @@ def do_run(rid, pdf, name):
             case["usage"] = job.get("usage")
             if not case.get("final"):
                 (RESULTS / f"_raw_{job.get('id')}.json").write_text(json.dumps(job, ensure_ascii=False, indent=1), encoding="utf-8")
-                raise StudioError("작업은 끝났지만 '계산·최종 판정' 출력을 찾지 못했습니다(원본 응답은 results/에 저장)")
+                raise StudioError("The job finished, but no calculate-and-decide output was found (the raw response is saved in results/)")
         run.update(state="saving")
         case.update(file=name, t0=run["started"], t1=now_iso(), live=True, config=CONFIG_LABEL, signoff=None)
         save_case(case)
@@ -562,10 +562,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if p != "/api/run":
             return self.send_json({"error": "not found"}, 404)
         if n <= 0 or n > MAX_PDF:
-            return self.send_json({"error": "50 MB 이하 PDF를 보내세요"}, 400)
+            return self.send_json({"error": "Send a PDF of 50 MB or less"}, 400)
         pdf = self.rfile.read(n)
         if not pdf.startswith(b"%PDF"):
-            return self.send_json({"error": "PDF 파일이 아닙니다"}, 400)
+            return self.send_json({"error": "Not a PDF file"}, 400)
         name = urllib.request.unquote(self.headers.get("X-Filename") or "upload.pdf")
         return self.start_run(pdf, name)
 
