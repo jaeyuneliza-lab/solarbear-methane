@@ -6,9 +6,9 @@
 <meta name="bridge" content="">
 <meta name="description" content="Methane alert triage demo: HQ routes each alert to the plant, an Upstage Studio workflow checks it against the plant documents, and a plant engineer approves the verdict before any field action">
 <title>Solar Bear methane alerts</title>
-<link rel="icon" href="favicon.svg">
+<link rel="icon" type="image/png" href="favicon.png">
 <style>
-/* Hallmark v2.0.0 floor | scope: app screen (white 3D digital twin of the plant (x-ray isolation, layers, view presets, equipment properties, alert timeline replay) with a docked alert inbox and a detail sheet), custom direction, no theme dealt | look: Carbon Mapper reference (off-white, ink, square hairlines, tight grotesk heads, heavy figures) + Gmail inbox rows + MARS-style ripple marks on the site | signature: the field brief, CLASS set huge with the source page one click away | material: real = 24 synthetic cases and their Studio #9 outputs, pictures = rendered pages of the case PDFs, absent = logos, quotes, metrics
+/* Hallmark v2.0.0 floor | scope: app screen (white 3D digital twin of the plant (x-ray isolation, layers, view presets, equipment properties) with a docked alert inbox and a detail sheet), custom direction, no theme dealt | look: Carbon Mapper reference (off-white, ink, square hairlines, tight grotesk heads, heavy figures) + Gmail inbox rows + MARS-style ripple marks on the site | signature: the field brief, CLASS set huge with the source page one click away | material: real = 24 synthetic cases and their Studio #9 outputs, pictures = rendered pages of the case PDFs, absent = logos, quotes, metrics
    critique: monochrome by request, so CLASS 3 is told apart by a filled chip and weight, not hue; rows read as an inbox, the reader reads as a document
    waive 12,13 (hero fold and 80 words): app screen, no hero; sloplint 2026-11-26: static tier 0 FAIL, 0 REFLEX, 0 WARN (--scope app); render tier not run, no puppeteer here */
 @font-face{font-family:Pretendard;font-weight:300;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/woff2/Pretendard-Light.woff2) format("woff2")}
@@ -46,7 +46,7 @@
 :root,:root[data-theme="light"]{--cyan:var(--ink-3);--accent:var(--ink);--ok:var(--ink-3);--bad:var(--ink);--warn:var(--ink-2);--vio:var(--ink-2);
   --ok-bg:var(--chip);--bad-bg:var(--chip);--warn-bg:var(--chip);--vio-bg:var(--chip)}
 .glow{display:none}
-.brand img,.empty img{filter:grayscale(1)}
+.empty img{filter:grayscale(1)}
 .cls.k3{background:var(--ink)!important;color:var(--on-ink)!important}
 .bigcls{text-shadow:none!important}
 .btn.go{animation:none!important;background:var(--ink)!important;color:var(--on-ink)!important;border-color:var(--ink)!important}
@@ -103,25 +103,11 @@ header>*{pointer-events:auto}
 /* twin controls: view presets and layers along the top, time axis and bearings along the bottom */
 .twin{position:fixed;z-index:3;top:72px;left:432px;display:flex;flex-wrap:wrap;gap:8px}
 .seg{display:flex;background:var(--s1);border:1px solid var(--line-2)}
-.seg button,.twplay{height:32px;padding:0 12px;font-size:13px;color:var(--ink-2);background:none;border:0;border-right:1px solid var(--line);cursor:pointer;transition:background-color .2s}
+.seg button{height:32px;padding:0 12px;font-size:13px;color:var(--ink-2);background:none;border:0;border-right:1px solid var(--line);cursor:pointer;transition:background-color .2s}
 .seg button:last-child{border-right:0}
-.seg button:hover,.twplay:hover{background:var(--chip)}
-.seg button:active,.twplay:active{background:var(--tint)}
-.seg button[aria-pressed="true"],.twplay[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
-.twfoot{position:fixed;z-index:3;left:432px;right:16px;bottom:16px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;align-items:center;padding:12px 16px;background:var(--s1);border:1px solid var(--line)}
-body.reading .twfoot{display:none}
-.twplay{border:1px solid var(--line-2);width:64px}
-.twline{position:relative;height:36px;border-bottom:1px solid var(--line-2)}
-.twline .tk{position:absolute;bottom:0;width:12px;height:36px;margin-left:-4px;padding:0;background:none;border:0;cursor:pointer;display:flex;align-items:flex-end;justify-content:center}
-.twline .tk i{display:block;width:2px;background:var(--ink-4)}
-.twline .tk.un i{background:var(--ink)}
-.twline .tk:hover i,.twline .tk.on i,.twline .tk.now i{width:4px;background:var(--ink)}
-.twline:has(.phd:not([hidden])) .tk:not(.past) i{background:var(--line-2)}
-.twline .phd{position:absolute;top:0;bottom:-4px;width:1px;background:var(--ink)}
-.twax{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
-#twnow{color:var(--ink)}
-#twnorth{justify-self:center;color:var(--ink)}
-#twcoord{margin:0;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.seg button:hover{background:var(--chip)}
+.seg button:active{background:var(--tint)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink)}
 #eqcard{position:fixed;z-index:6;width:288px;padding:12px 16px;background:var(--s1);border:1px solid var(--ink);pointer-events:none;font-size:13px}
 #eqcard .eh b{font-size:16px;font-weight:600;margin-right:8px}
 #eqcard .eh span{color:var(--ink-3)}
@@ -363,7 +349,7 @@ body.reading .twfoot{display:none}
 #viewer .x{position:fixed;right:24px;top:20px;width:64px;height:40px;font-size:14px;border:1px solid var(--line-2);border-radius:50%;font-size:18px;color:var(--ink-2)}
 .toast{position:fixed;left:50%;bottom:34px;z-index:30;transform:translateX(-50%);padding:12px 20px;border:1px solid var(--line-2);border-radius:3px;background:var(--glass-2);font-size:14px;animation:rise .5s var(--ease)}
 
-@media (max-width:1180px){ .dock{width:340px} .twin,.twfoot{left:372px} .sheet{left:max(372px,calc(100% - 516px))} .brand p{display:none} .rwrap{padding:16px 24px 80px} .bmeta{grid-template-columns:1fr 1fr} }
+@media (max-width:1180px){ .dock{width:340px} .twin{left:372px} .sheet{left:max(372px,calc(100% - 516px))} .brand p{display:none} .rwrap{padding:16px 24px 80px} .bmeta{grid-template-columns:1fr 1fr} }
 @media (max-width:900px){
   body{overflow-y:auto;display:flex;flex-direction:column}
   header{position:static;order:-1;height:auto;padding:12px 16px;flex-wrap:wrap}
@@ -371,7 +357,7 @@ body.reading .twfoot{display:none}
   .flow{grid-template-columns:1fr 1fr}
   #plant{position:relative;height:52vh;inset:auto;flex:none}
   #tags{position:absolute;inset:auto;left:0;right:0;top:0;height:52vh}
-  .twin,.twfoot,#eqcard{display:none}
+  .twin,#eqcard{display:none}
   .dock,.sheet{position:static;width:auto;left:auto;margin:0 8px 12px;animation:none}
   .dock{max-height:none} .mails{max-height:60vh}
   .rwrap{padding:8px 16px 72px}
@@ -460,7 +446,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role="button"]:focus-v
 <canvas id="plant" role="img" aria-label="3D digital twin of the gas processing plant, showing the alerting unit and equipment. Drag to rotate, right-drag to pan, wheel to zoom"></canvas>
 <div id="tags" aria-hidden="true"></div>
 <header>
-  <div class="brand"><img src="symbol.svg" alt=""><div><h1>Solar Bear</h1><p>Methane alert triage</p></div></div>
+  <div class="brand"><img src="logo.png" alt="Solar Bear logo"><div><h1>Solar Bear</h1><p>Methane alert triage</p></div></div>
   <div class="scope">
     <label>Role <select id="role"><option value="plant">Plant engineer, SYN-GPA</option><option value="hq">HQ methane desk</option></select></label>
     <label>Scope <select id="scope"><option value="all">All plants (HQ)</option><option value="SYN-GPA">SYN-GPA gas plant</option></select></label>
@@ -482,12 +468,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,[role="button"]:focus-v
 <div class="twin" id="twin">
   <div class="seg" role="group" aria-label="View"><button data-view="iso" aria-pressed="true">Aerial</button><button data-view="top" aria-pressed="false">Plan</button><button data-view="front" aria-pressed="false">Front</button></div>
   <div class="seg" role="group" aria-label="Layers"><button data-layer="pipe" aria-pressed="true">Piping</button><button data-layer="fov" aria-pressed="false">Camera view</button><button data-layer="eqp" aria-pressed="false">Equipment tags</button><button data-layer="trees" aria-pressed="true">Trees</button></div>
-</div>
-<div class="twfoot" id="twfoot">
-  <button class="twplay" id="twplay" aria-pressed="false">Play</button>
-  <div class="twtime"><div class="twline" id="twline"></div><div class="twax"><span id="twa"></span><span id="twnow"></span><span id="twb"></span></div></div>
-  <svg id="twnorth" aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-opacity=".3"/><path d="M16 6 L20 18 L16 16 L12 18 Z" fill="currentColor"/><path d="M16 26 L19 18 L16 19.5 L13 18 Z" fill="none" stroke="currentColor" stroke-opacity=".5"/></svg>
-  <p id="twcoord">Drag to rotate, right-drag to pan, wheel to zoom. Point at equipment to see its properties.</p>
 </div>
 <div id="eqcard" hidden></div>
 <div id="viewer" aria-hidden="true">
@@ -1060,7 +1040,7 @@ const Plant = (() => {
   const VIEWS = {iso: {th: -0.75, ph: 0.82}, top: {th: -Math.PI / 2, ph: 0.02}, front: {th: Math.PI / 2, ph: 1.28}};
   const home = {t: new T.Vector3(-4, 0, -2), r: 400, ...VIEWS.iso};
   const view = {t: home.t.clone(), r: home.r, th: home.th, ph: home.ph}, goal = {t: home.t.clone(), r: home.r, th: home.th, ph: home.ph};
-  let auto = !still, curUnit = "site", curEq = null, focusU = null, focusCam = null, plume = null, offset = 0, lastW = 0, lastH = 0, hovered = null, play = null;
+  let auto = !still, curUnit = "site", curEq = null, focusU = null, focusCam = null, plume = null, offset = 0, lastW = 0, lastH = 0, hovered = null;
 
   // ---- materials: one solid and one edge material per unit, so a unit can turn to glass on its own ----
   function palette() { return {model: css("--m-model"), ground: css("--m-ground"), road: css("--m-road"), edge: css("--m-edge"), plume: css("--m-plume"), sky: css("--m-sky")}; }
@@ -1327,7 +1307,7 @@ const Plant = (() => {
     document.querySelectorAll(`[data-layer="${k}"]`).forEach(b => b.setAttribute("aria-pressed", String(val)));
   }
 
-  // ---- pointer: pick equipment, read ground coordinates ----
+  // ---- pointer: pick equipment ----
   const ray = new T.Raycaster(), ndc = new T.Vector2(), bb = new T.Box3();
   function pick(e) {
     const r = cv.getBoundingClientRect();
@@ -1337,8 +1317,7 @@ const Plant = (() => {
     return hit || null;
   }
   function hover(e) {
-    const hit = pick(e), coord = $("#twcoord");
-    if (hit && coord) coord.textContent = `E ${hit.point.x.toFixed(1)} m, N ${(-hit.point.z).toFixed(1)} m, elevation ${Math.max(0, hit.point.y).toFixed(1)} m`;
+    const hit = pick(e);
     const t = hit && hit.object.userData.eq;
     if (t !== hovered) {
       hovered = t || null;
@@ -1385,21 +1364,14 @@ const Plant = (() => {
     cam.setViewOffset(w, h, -offset, 0, w, h);
     cam.updateProjectionMatrix();
   }
-  const north = new T.Vector3(), c0 = new T.Vector3();
-  function compass() {
-    const el = $("#twnorth"); if (!el) return;
-    c0.copy(view.t).project(cam); north.copy(view.t).add(new T.Vector3(0, 0, -20)).project(cam);
-    const a = Math.atan2(north.x - c0.x, north.y - c0.y) * 180 / Math.PI;
-    el.style.transform = `rotate(${a.toFixed(1)}deg)`;
-  }
   function loop() {
     const t = clock.getElapsedTime(), k = still ? 1 : .07;
     if (auto && !focusU) goal.th += .0005;
     view.r = lerp(view.r, goal.r, k); view.th = lerp(view.th, goal.th, k); view.ph = lerp(view.ph, goal.ph, k); view.t.lerp(goal.t, k);
     cam.position.set(view.t.x + view.r * Math.sin(view.ph) * Math.cos(view.th), view.t.y + view.r * Math.cos(view.ph), view.t.z + view.r * Math.sin(view.ph) * Math.sin(view.th));
     cam.lookAt(view.t);
-    tickMarks(t); tickPlume(t); if (play) tickPlay();
-    R.render(scene, cam); placeTags(); compass();
+    tickMarks(t); tickPlume(t);
+    R.render(scene, cam); placeTags();
     if (!document.hidden) requestAnimationFrame(loop); else document.addEventListener("visibilitychange", () => requestAnimationFrame(loop), {once: true});
   }
   function setView(k) {
@@ -1432,56 +1404,6 @@ const Plant = (() => {
     addEventListener("resize", frame);
     document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
     document.querySelectorAll("[data-layer]").forEach(b => b.addEventListener("click", () => setLayer(b.dataset.layer, b.getAttribute("aria-pressed") !== "true")));
-    const pb = $("#twplay"); if (pb) pb.addEventListener("click", () => play ? stopPlay() : startPlay());
-    const tl = $("#twline"); if (tl) tl.addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) { stopPlay(); open(b.dataset.id); } });
-  }
-
-  // ---- timeline: every alert on one time axis, and a replay of how they arrived ----
-  function span() {
-    const ts = Object.keys(S.lib).map(id => parseT(alertOf(S.lib[id]).time_utc)).filter(x => x != null);
-    if (!ts.length) return null;
-    const a = Math.min(...ts), b = Math.max(...ts), pad = Math.max(3600e3, (b - a) * .03);
-    return {a: a - pad, b: b + pad};
-  }
-  function timeline() {
-    const el = $("#twline"); if (!el) return;
-    const sp = span(); if (!sp) { el.replaceChildren(); return; }
-    const ids = Object.keys(S.lib).filter(inScope), x = t => ((t - sp.a) / (sp.b - sp.a) * 100).toFixed(2);
-    el.innerHTML = ids.map(id => {
-      const a = alertOf(S.lib[id]), t = parseT(a.time_utc); if (t == null) return "";
-      const h = 8 + Math.min(24, Math.log10(Math.max(+a.rate_kgh || 1, 1)) * 10);
-      const cls = ["tk", isUnread(id) ? "un" : "", S.sel === id ? "on" : ""].join(" ");
-      return `<button class="${cls}" data-id="${id}" data-t="${t}" style="left:${x(t)}%" aria-label="${esc(`${id}, ${a.rate_kgh ?? "?"} kg/h, ${fmt(ast(a.time_utc))} AST`)}" title="${esc(`${id}, ${a.rate_kgh ?? "?"} kg/h`)}"><i style="height:${h.toFixed(0)}px"></i></button>`;
-    }).join("") + `<span class="phd" id="twhead" hidden></span>`;
-    $("#twa").textContent = fmt(sp.a + 3 * 3600e3) + " AST"; $("#twb").textContent = fmt(sp.b + 3 * 3600e3) + " AST";
-  }
-  function startPlay() {
-    const sp = span(); if (!sp) return;
-    if (S.sel) closeMail();
-    play = {sp, t0: performance.now(), D: 12000};
-    $("#twplay").textContent = "Stop"; $("#twplay").setAttribute("aria-pressed", "true"); $("#twhead").hidden = false;
-  }
-  function stopPlay() {
-    if (!play) return;
-    play = null;
-    $("#twplay").textContent = "Play"; $("#twplay").setAttribute("aria-pressed", "false");
-    const h = $("#twhead"); if (h) h.hidden = true;
-    document.querySelectorAll("#twline .tk").forEach(b => b.classList.remove("past", "now"));
-    $("#twnow").textContent = "";
-    Plant.counts(unitCounts(), S.unit);
-  }
-  function tickPlay() {
-    const {sp, t0, D} = play, p = Math.min(1, (performance.now() - t0) / D), now = sp.a + (sp.b - sp.a) * p, win = (sp.b - sp.a) * .06;
-    const n = {};
-    for (const id of Object.keys(S.lib)) {
-      const t = parseT(alertOf(S.lib[id]).time_utc); if (t == null || t > now) continue;
-      if (now - t < win) { const u = unitOf(S.lib[id]); n[u] = (n[u] || 0) + 1; }
-    }
-    for (const u of Object.keys(units)) markAt(u, n[u] || 0, (n[u] || 0) > 1);
-    document.querySelectorAll("#twline .tk").forEach(b => { const t = +b.dataset.t; b.classList.toggle("past", t <= now); b.classList.toggle("now", t <= now && now - t < win); });
-    $("#twhead").style.left = (p * 100).toFixed(2) + "%";
-    $("#twnow").textContent = fmt(now + 3 * 3600e3) + " AST";
-    if (p >= 1) stopPlay();
   }
 
   return {
@@ -1517,18 +1439,17 @@ const Plant = (() => {
     frame,
     counts(n, sel) {
       if (!scene) return;
-      ix = null; timeline();
+      ix = null;
       for (const [u, o] of Object.entries(units)) {
         const c = n[u] || 0, el = o.tag.el, badge = el.querySelector(".n");
         badge.hidden = !c; badge.textContent = c ? `Unreviewed ${c}` : "";
         el.classList.toggle("on", sel === u); el.classList.toggle("dim", !!sel && sel !== u);
-        if (!play) markAt(u, focusU ? 0 : c, c > 2);
+        markAt(u, focusU ? 0 : c, c > 2);
       }
     },
     focus(c) {
       if (!scene || !c) return;
       const u = unitOf(c), a = alertOf(c), o = units[u]; if (!o) return;
-      stopPlay();
       focusU = u; auto = false;
       const sat = a.alert_source === "SATELLITE";
       const list = eqListOf(c).filter(x => eq[x] && (!sat || x.startsWith(u)));

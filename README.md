@@ -47,6 +47,7 @@ With a key, the bridge runs in **live mode**: Review uploads the case PDF to Ups
 
 | File | What it is |
 | --- | --- |
+| `logo.png`, `favicon.png` | The Solar Bear logo (header and browser tab) |
 | `index.html` | The whole page (HTML, CSS, JS in one file). External: Pretendard font (jsDelivr) and three.js r128 (cdnjs) |
 | `docs/CASE-0NN/pNN.jpg`, `docs/index.json` | Page images for the evidence cards and the page viewer (164 pages, about 9 MB) |
 | `cases/` | The 24 case PDFs. Live Review sends these to Studio |
@@ -98,7 +99,6 @@ The background is a digital twin of the plant: a white, colourless 3D model in t
 1. **Plant model.** Units 210 (inlet separation), 230 (dehydration), 250 (compression) and 290 (relief and vent) sit along the pipe rack, with the tank farm, control building and cameras CAM-210-03, CAM-230-01 and CAM-250-02, on a 10 m survey grid. Units with unreviewed alerts ripple on the ground, MARS-style, and their labels carry the count. Click a label to keep only that unit's alerts. Drag to rotate, right-drag (or Shift-drag) to pan, wheel to zoom.
    - **Views and layers (top):** Aerial, Plan and Front views. Piping, camera view, equipment tags and trees layers.
    - **Equipment properties:** point at equipment to frame it and see a card. Every value comes from the case documents: unit, process links, flow meter and calibration due date from the equipment register; zone alerts from the cameras that watch it; work permits from the permits that name its tag.
-   - **Timeline (bottom):** all alerts on one time axis. Bar height is the emission rate (log), dark bars are unreviewed, and clicking a bar opens that alert. **Play** replays the whole period in 12 s, rippling each unit as its alerts arrive. The compass and the pointer's coordinates (east, north, elevation in m) sit here too.
 2. **Inbox (left):** 24 alert emails. Search, filter chips (all, unreviewed, each CLASS, starred, sent) and the verdict board tab.
 3. **Open an alert (right):** the camera flies to the unit and the other units turn to glass (x-ray). A grey plume rises from the source equipment, the detecting camera's view lights up and the equipment tags in that camera zone appear. The detail shows the alert card and the four-step handling path, with the current step marked.
 4. **Load site evidence:** the document units found by the classify node open as page-image cards. Click one for the page viewer (arrow keys, Esc).
@@ -108,7 +108,7 @@ The background is a digital twin of the plant: a white, colourless 3D model in t
 
 **Restart demo** (bottom left) clears only this browser's review history. The plant layout and names come from the synthetic equipment register, not from a real facility.
 
-Design rules: black and white only (CLASS 3 is the filled ink chip). The page follows the hallmark Floor rules and passes the `sloplint --scope app` static tier (the render tier was not run because puppeteer is not installed). The design decisions are in the first CSS comment.
+Design rules: black and white only, apart from the logo (CLASS 3 is the filled ink chip). The page follows the hallmark Floor rules and passes the `sloplint --scope app` static tier (the render tier was not run because puppeteer is not installed). The design decisions are in the first CSS comment.
 
 ## 8. Deployment
 

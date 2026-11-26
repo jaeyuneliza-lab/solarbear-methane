@@ -509,13 +509,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         p = self.path.split("?", 1)[0]
         if p in ("/", "/index.html"):
             return self.send_file(STATIC / "index.html", "text/html; charset=utf-8")
-        if p == "/favicon.svg":
-            return self.send_file(STATIC / "favicon.svg", "image/svg+xml")
         if p == "/bridge/mock_cases.json":
             return self.send_file(HERE / "mock_cases.json", "application/json; charset=utf-8")
-        m = re.fullmatch(r"/(docs/CASE-\d{3}/p\d{2}\.jpg|docs/index\.json|symbol\.svg)", p)
+        m = re.fullmatch(r"/(docs/CASE-\d{3}/p\d{2}\.jpg|docs/index\.json|logo\.png|favicon\.png)", p)
         if m:
-            ctype = {"jpg": "image/jpeg", "json": "application/json; charset=utf-8", "svg": "image/svg+xml"}[p.rsplit(".", 1)[1]]
+            ctype = {"jpg": "image/jpeg", "json": "application/json; charset=utf-8", "png": "image/png"}[p.rsplit(".", 1)[1]]
             return self.send_file(STATIC / m.group(1), ctype)
         if p == "/api/health":
             return self.send_json({"ok": True, "mode": "mock" if MOCK else "live", "agent": AGENT,
