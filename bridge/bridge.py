@@ -403,7 +403,7 @@ def notify(case):
         head = "Leak inspection first: " if cls == "CLASS 3" else ""
         link = f" {SITE_URL}#{case['id']}" if SITE_URL else ""
         text = (f"[Solar Bear] {head}{case['id']} {cls}, permit {msg['matched_permit']}, "
-                f"owner {msg['owner']}\nNext action:{msg['next_action']}{link}")
+                f"owner {msg['owner']}\nNext action: {msg['next_action']}{link}")
         try:
             req = urllib.request.Request(hook, data=json.dumps({"text": text}).encode(), method="POST",
                                          headers={"Content-Type": "application/json"})
